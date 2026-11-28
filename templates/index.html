@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A privacy-first password toolkit: strength analysis, SHA-256 hashing, Fernet encryption, and breach checking with k-anonymity. No passwords are stored.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <title>Password Security Analyzer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235ad1e6'/%3E%3Cpath d='M16 6l9 3v7c0 5-4 8-9 10-5-2-9-5-9-10V9z' fill='%230c1424'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#password">Skip to password field</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <h1>Password Security Analyzer</h1>
+      <p class="lede">Check strength, create a SHA-256 hash, encrypt with Fernet, and see whether a password has appeared in known breaches.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="notice" role="note" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Your password is not stored.</h2>
+      <p>Password processing is performed locally whenever possible. Strength, SHA-256, and breach checks run in your browser. Encryption is the one feature that sends your password to this server, where it is encrypted and discarded without being logged or saved.</p>
+    </section>
+
+    <section class="card input-card" aria-labelledby="input-title">
+      <h2 id="input-title">Enter a password</h2>
+      <p class="hint">Test a password you no longer use, or a made-up one, rather than a password you rely on today.</p>
+      <div class="field-row">
+        <label for="password" class="visually-hidden">Password</label>
+        <input id="password" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="1024" placeholder="Type or paste a password">
+        <button type="button" id="toggle-visibility" class="btn btn-secondary" aria-pressed="false" aria-controls="password">Show</button>
+        <button type="button" id="clear-all" class="btn btn-secondary">Clear all</button>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="auto-clear">
+        <span>Clear the password field after each action</span>
+      </label>
+    </section>
+
+    <div class="grid">
+      <section class="card strength-card" aria-labelledby="strength-title">
+        <h2 id="strength-title">Strength</h2>
+        <div id="meter" class="meter" role="meter" aria-label="Password strength" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-valuetext="No password entered" data-level="none">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p class="meter-readout"><strong id="strength-label">Waiting for input</strong> <span id="strength-score" class="muted"></span></p>
+        <p id="strength-detail" class="muted">Type a password to see live feedback. Analysis runs entirely in your browser.</p>
+        <ul id="checklist" class="checklist" aria-label="Password checks"></ul>
+        <div id="recommendations" class="recommend" hidden>
+          <h3>Recommendations</h3>
+          <ul id="recommendation-list"></ul>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="sha-title">
+        <h2 id="sha-title">SHA-256 hash</h2>
+        <p class="flow" aria-label="Flow: input, SHA-256, 64-character hexadecimal hash">Input &rarr; SHA-256 &rarr; 64-character hexadecimal hash</p>
+        <p>Hashing is one-way and is different from encryption. A hash cannot be turned back into the password.</p>
+        <div class="actions">
+          <button type="button" id="hash-btn" class="btn btn-primary">Generate hash</button>
+          <button type="button" id="hash-copy" class="btn btn-secondary" disabled>Copy hash</button>
+        </div>
+        <div id="hash-result" class="result" aria-live="polite">
+          <p class="muted">No hash yet.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="breach-title">
+        <h2 id="breach-title">Breach check</h2>
+        <p class="flow" aria-label="Flow: password, SHA-1, first 5 characters sent, local comparison">Password &rarr; SHA-1 &rarr; first 5 characters sent &rarr; compared locally</p>
+        <p>Uses the Have I Been Pwned Pwned Passwords range API with k-anonymity. Only 5 characters of the SHA-1 hash leave your browser, never the password.</p>
+        <div class="actions">
+          <button type="button" id="breach-btn" class="btn btn-primary">Check breaches</button>
+        </div>
+        <div id="breach-result" class="result" aria-live="polite">
+          <p class="muted">No check yet.</p>
+        </div>
+      </section>
+
+      <section class="card wide" aria-labelledby="enc-title">
+        <h2 id="enc-title">Fernet encryption</h2>
+        <p class="flow" aria-label="Flow: plaintext, Fernet encryption with secret key, encrypted ciphertext">Plaintext &rarr; Fernet encryption + secret key &rarr; encrypted ciphertext</p>
+        <p>Encryption is reversible with the correct key, while hashing is designed to be one-way. The key stays on the server and never reaches this page. Your password field is cleared after encrypting.</p>
+        <div class="actions">
+          <button type="button" id="enc-btn" class="btn btn-primary">Encrypt</button>
+          <button type="button" id="enc-copy" class="btn btn-secondary" disabled>Copy ciphertext</button>
+          <button type="button" id="enc-clear" class="btn btn-secondary" disabled>Clear</button>
+        </div>
+        <div id="enc-result" class="result" aria-live="polite">
+          <p class="muted">No ciphertext yet.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="where-title">
+      <h2 id="where-title">Where each step runs</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th scope="col">Feature</th><th scope="col">Runs in</th><th scope="col">Leaves your browser</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Strength</th><td>Browser JavaScript</td><td>Nothing</td></tr>
+            <tr><th scope="row">SHA-256 hash</th><td>Browser Web Crypto API</td><td>Nothing</td></tr>
+            <tr><th scope="row">Breach check</th><td>Browser hashes with SHA-1; server relays the request</td><td>The first 5 characters of the SHA-1 hash</td></tr>
+            <tr><th scope="row">Fernet encryption</th><td>Server</td><td>The password, sent to this server and discarded after encryption</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>An educational cybersecurity project. No database, no accounts, no cookies, no analytics. A "no match" breach result is not a guarantee that a password is safe.</p>
+    </div>
+  </footer>
+</body>
+</html>
